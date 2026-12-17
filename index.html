@@ -1,0 +1,223 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Street Racing</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #111;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+h1 { color: #00eaff; }
+#game {
+  position: relative;
+  width: 400px;
+  max-width: 100%;
+  height: 600px;
+  margin: auto;
+  overflow: hidden;
+  background: #277b32;
+  border: 4px solid white;
+}
+#road {
+  position: absolute;
+  left: 65px;
+  width: 270px;
+  height: 100%;
+  background: #444;
+}
+.line {
+  position: absolute;
+  left: 197px;
+  width: 6px;
+  height: 100px;
+  background: white;
+}
+.car {
+  position: absolute;
+  width: 45px;
+  height: 80px;
+  border-radius: 10px 10px 5px 5px;
+  border: 3px solid #222;
+}
+#player {
+  background: #00cfff;
+  bottom: 30px;
+  left: 177px;
+}
+.enemy { background: #e72d2d; }
+.window {
+  position: absolute;
+  top: 12px;
+  left: 7px;
+  width: 25px;
+  height: 22px;
+  background: #a9eaff;
+  border-radius: 5px;
+}
+#score {
+  font-size: 22px;
+  margin: 10px;
+}
+#message {
+  position: absolute;
+  z-index: 5;
+  top: 40%;
+  width: 100%;
+  background: #111d;
+  padding: 20px;
+  display: none;
+}
+button {
+  background: #00d9ff;
+  border: 0;
+  padding: 12px 25px;
+  font-size: 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 8px;
+}
+</style>
+</head>
+<body>
+
+<h1>🏁 STREET RACING 🏁</h1>
+<div id="score">Score: 0</div>
+
+<div id="game">
+  <div id="road"></div>
+  <div id="player" class="car">
+    <div class="window"></div>
+  </div>
+  <div id="message">
+    <h2>CRASHED!</h2>
+    <p id="finalScore"></p>
+    <button onclick="restart()">Race Again</button>
+  </div>
+</div>
+
+<p>⬅️ LEFT: A / ← &nbsp;&nbsp; RIGHT: D / →</p>
+<button onclick="move(-1)">LEFT</button>
+<button onclick="move(1)">RIGHT</button>
+
+<script>
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const scoreText = document.getElementById("score");
+const message = document.getElementById("message");
+
+let x = 177;
+let score = 0;
+let speed = 5;
+let enemies = [];
+let lines = [];
+let running = true;
+let lastSpawn = 0;
+
+for (let i = 0; i < 6; i++) {
+  let line = document.createElement("div");
+  line.className = "line";
+  line.style.top = (i * 120) + "px";
+  game.appendChild(line);
+  lines.push(line);
+}
+
+function move(direction) {
+  if (!running) return;
+  x += direction * 45;
+  x = Math.max(75, Math.min(280, x));
+  player.style.left = x + "px";
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a")
+    move(-1);
+  if (e.key === "ArrowRight" || e.key.toLowerCase() === "d")
+    move(1);
+});
+
+function spawnEnemy() {
+  const enemy = document.createElement("div");
+  enemy.className = "car enemy";
+  enemy.style.left = [105, 177, 250][Math.floor(Math.random()*3)] + "px";
+  enemy.style.top = "-100px";
+  const windowDiv = document.createElement("div");
+  windowDiv.className = "window";
+  enemy.appendChild(windowDiv);
+  game.appendChild(enemy);
+  enemies.push(enemy);
+}
+
+function crash() {
+  running = false;
+  message.style.display = "block";
+  document.getElementById("finalScore").textContent =
+    "Your score: " + score;
+}
+
+function restart() {
+  enemies.forEach(e => e.remove());
+  enemies = [];
+  score = 0;
+  speed = 5;
+  x = 177;
+  player.style.left = x + "px";
+  scoreText.textContent = "Score: 0";
+  message.style.display = "none";
+  running = true;
+  lastSpawn = 0;
+  requestAnimationFrame(loop);
+}
+
+function loop(time) {
+  if (!running) return;
+
+  lines.forEach(line => {
+    let top = parseFloat(line.style.top);
+    top += speed;
+    if (top > 600) top = -100;
+    line.style.top = top + "px";
+  });
+
+  if (time - lastSpawn > Math.max(450, 1200 - score * 5)) {
+    spawnEnemy();
+    lastSpawn = time;
+  }
+
+  enemies.forEach((enemy, index) => {
+    let top = parseFloat(enemy.style.top);
+    top += speed;
+    enemy.style.top = top + "px";
+
+    let ex = parseFloat(enemy.style.left);
+
+    if (
+      top + 75 > 570 &&
+      top < 630 &&
+      Math.abs(ex - x) < 42
+    ) {
+      crash();
+    }
+
+    if (top > 620) {
+      enemy.remove();
+      enemies.splice(index, 1);
+      score++;
+      scoreText.textContent = "Score: " + score;
+      if (score % 5 === 0) speed += 0.5;
+    }
+  });
+
+  requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
